@@ -1,0 +1,22 @@
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kernel tests
+        run: node --test skills/isometric-drawing/test/*.test.mjs
+      - name: Lint every example, light and dark
+        working-directory: skills/isometric-drawing
+        run: |
+          for f in assets/examples/*.mjs; do
+            name=$(basename "$f" .mjs)
+            [ "$name" = common ] && continue
+            node "$f" scope=iso-$name > /tmp/$name.svg
+            node "$f" scheme=dark scope=iso-${name}d > /tmp/$name-dark.svg
+          done
+          node scripts/lint.mjs /tmp/*.svg --flat
